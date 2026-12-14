@@ -1,0 +1,11 @@
+{
+  "name": "eventhub", "version": "1.0.0",
+  "description": "Staff-managed event registration system",
+  "main": "app.js",
+  "scripts": {"start":"node app.js","dev":"nodemon app.js","seed:admin":"node scripts/seedAdmin.js"},
+  "dependencies": {
+    "bcryptjs":"^2.4.3","connect-mongo":"^5.1.0","dotenv":"^16.4.7",
+    "ejs":"^3.1.10","express":"^4.21.2","express-session":"^1.18.1","mongoose":"^8.12.1"
+  },
+  "devDependencies":{"nodemon":"^3.1.9"}
+}
