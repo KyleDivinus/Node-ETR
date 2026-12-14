@@ -15,6 +15,8 @@ const eventSchema = new mongoose.Schema({
   },
   // enum = only these choices are allowed
   status: { type: String, enum: ["Draft", "Open", "Closed", "Completed", "Cancelled"], default: "Draft" },
+  // Staff records wait for Admin approval
+  approval: { type: String, enum: ["Pending", "Approved", "Rejected"], default: "Approved" },
   // stores the ID of the user who made it (a relationship)
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
 }, { timestamps: true }); // adds createdAt and updatedAt automatically

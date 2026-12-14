@@ -16,6 +16,8 @@ const participantSchema = new mongoose.Schema({
   },
   // phone is never saved as plain text
   phoneEncrypted: { type: encryptedValueSchema, required: true },
+  // Staff records wait for Admin approval
+  approval: { type: String, enum: ["Pending", "Approved", "Rejected"], default: "Approved" },
   // which user added this participant
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }
 }, { timestamps: true });

@@ -12,6 +12,7 @@ router.post("/", c.createParticipant);
 router.get("/:id", c.showParticipant);
 router.get("/:id/edit", c.editParticipant);
 router.post("/:id", c.updateParticipant);
+router.post("/:id/approval", requireRole("Admin"), c.setApproval); // Admin only
 router.post("/:id/delete", requireRole("Admin"), c.deleteParticipant); // Admin only
 
 module.exports = router;

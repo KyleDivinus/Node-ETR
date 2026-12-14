@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Participant = require("../models/Participant");
 const Registration = require("../models/Registration");
 const { encrypt, decrypt } = require("../utils/crypto");
+const { isAdmin, visibleTo, canSee, canEdit, denied } = require("../utils/approval");
 
 // digits, +, - and spaces, 7 to 20 characters
 const PHONE_PATTERN = /^[0-9+\- ]{7,20}$/;
@@ -31,6 +32,9 @@ const saveParticipant = async (req, res, participant, successText) => {
   const email = String(req.body.email || "").trim().toLowerCase();
   const phone = String(req.body.phone || "").trim();
   participant.set({ fullName, email });
+  // Admin records are approved; Staff records and changes wait for approval
+  if (participant.isNew) participant.approval = isAdmin(req.user) ? "Approved" : "Pending";
+  else if (!isAdmin(req.user)) participant.approval = "Pending";
 
   const errors = [];
   // encrypt BEFORE saving, so plain text never reaches the database
@@ -48,7 +52,7 @@ const saveParticipant = async (req, res, participant, successText) => {
   }
   if (errors.length) return showForm(res, participant, phone, errors);
 
-  req.session.flash = { type: "success", text: successText };
+  req.session.flash = { type: "success", text: isAdmin(req.user) ? successText : "Submitted for Admin approval." };
   res.redirect(`/participants/${participant.id}`);
 };
 
@@ -58,7 +62,7 @@ const listParticipants = async (req, res) => {
   const filter = q
     ? { $or: ["fullName", "email"].map((field) => ({ [field]: { $regex: escapeRegex(q), $options: "i" } })) }
     : {};
-  const participants = await Participant.find(filter).sort({ fullName: 1 });
+  const participants = await Participant.find({ $and: [filter, visibleTo(req.user)] }).sort({ fullName: 1 });
   res.render("participants/index", { title: "Participants", participants, q });
 };
 
@@ -70,22 +74,39 @@ const createParticipant = (req, res) =>
 // details page with this person's registrations
 const showParticipant = async (req, res) => {
   const participant = await findParticipant(req.params.id);
-  if (!participant) return notFound(res);
+  if (!participant || !canSee(req.user, participant)) return notFound(res);
   // populate swaps each event ID for the event's title
-  const registrations = await Registration.find({ participant: participant._id }).populate("event", "title");
-  res.render("participants/show", { title: participant.fullName, participant, phone: readPhone(participant), registrations });
+  const registrations = await Registration.find({
+    participant: participant._id,
+    ...(isAdmin(req.user) ? {} : { $or: [{ status: "Approved" }, { registeredBy: req.user._id }] })
+  }).populate("event", "title");
+  res.render("participants/show", { title: participant.fullName, participant, phone: readPhone(participant), registrations, editable: canEdit(req.user, participant) });
 };
 
 const editParticipant = async (req, res) => {
   const participant = await findParticipant(req.params.id);
-  if (!participant) return notFound(res);
+  if (!participant || !canSee(req.user, participant)) return notFound(res);
+  if (!canEdit(req.user, participant)) return denied(res);
   showForm(res, participant, readPhone(participant));
 };
 
 const updateParticipant = async (req, res) => {
   const participant = await findParticipant(req.params.id);
-  if (!participant) return notFound(res);
+  if (!participant || !canSee(req.user, participant)) return notFound(res);
+  if (!canEdit(req.user, participant)) return denied(res);
   await saveParticipant(req, res, participant, "Participant updated.");
+};
+
+// Admin approves or rejects
+const setApproval = async (req, res) => {
+  const participant = await findParticipant(req.params.id);
+  if (!participant) return notFound(res);
+  const { approval } = req.body;
+  if (["Approved", "Rejected"].includes(approval)) {
+    await Participant.updateOne({ _id: participant._id }, { approval });
+    req.session.flash = { type: "success", text: `Participant ${approval.toLowerCase()}.` };
+  }
+  res.redirect(`/participants/${participant.id}`);
 };
 
 const deleteParticipant = async (req, res) => {
@@ -101,4 +122,4 @@ const deleteParticipant = async (req, res) => {
   res.redirect("/participants");
 };
 
-module.exports = { listParticipants, newParticipant, createParticipant, showParticipant, editParticipant, updateParticipant, deleteParticipant };
+module.exports = { listParticipants, newParticipant, createParticipant, showParticipant, editParticipant, updateParticipant, setApproval, deleteParticipant };

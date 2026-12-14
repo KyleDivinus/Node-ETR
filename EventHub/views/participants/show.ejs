@@ -3,6 +3,7 @@
 <div class="card shadow-sm">
   <div class="card-body">
     <h1 class="h3"><%= participant.fullName %></h1>
+    <%- include("../partials/approval", { record: participant, url: "/participants/" + participant.id }) %>
     <dl class="row">
       <dt class="col-sm-3">Email</dt><dd class="col-sm-9"><%= participant.email %></dd>
       <%# already decrypted by the controller %>
@@ -17,7 +18,7 @@
     </ul>
     <div class="d-flex gap-2">
       <a class="btn btn-outline-dark" href="/participants">Back</a>
-      <a class="btn btn-primary" href="/participants/<%= participant.id %>/edit">Edit</a>
+      <% if (editable) { %><a class="btn btn-primary" href="/participants/<%= participant.id %>/edit">Edit</a><% } %>
       <% if (currentUser.role === "Admin") { %>
         <form action="/participants/<%= participant.id %>/delete" method="post" onsubmit="return confirm('Delete this participant?')">
           <button class="btn btn-danger">Delete</button>

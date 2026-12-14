@@ -4,6 +4,7 @@
 <div class="card shadow-sm">
   <div class="card-body">
     <h1 class="h3"><%= event.title %> <span class="badge text-bg-secondary fs-6"><%= event.status %></span></h1>
+    <%- include("../partials/approval", { record: event, url: "/events/" + event.id }) %>
     <p><%= event.description || "No description." %></p>
     <dl class="row">
       <dt class="col-sm-3">Venue</dt><dd class="col-sm-9"><%= event.venue %></dd>
@@ -15,7 +16,7 @@
     </dl>
     <div class="d-flex gap-2">
       <a class="btn btn-outline-dark" href="/events">Back</a>
-      <a class="btn btn-primary" href="/events/<%= event.id %>/edit">Edit</a>
+      <% if (editable) { %><a class="btn btn-primary" href="/events/<%= event.id %>/edit">Edit</a><% } %>
       <%# only Admin sees Delete; confirm() asks first %>
       <% if (currentUser.role === "Admin") { %>
         <form action="/events/<%= event.id %>/delete" method="post" onsubmit="return confirm('Delete this event?')">

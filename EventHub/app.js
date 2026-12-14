@@ -15,6 +15,7 @@ const participantRoutes = require("./routes/participantRoutes");
 const registrationRoutes = require("./routes/registrationRoutes");
 const userRoutes = require("./routes/userRoutes");
 const requireLogin = require("./middleware/auth");
+const { isAdmin, visibleTo } = require("./utils/approval");
 const Event = require("./models/Event");
 const Participant = require("./models/Participant");
 const Registration = require("./models/Registration");
@@ -62,13 +63,27 @@ app.use("/users", userRoutes);
 
 // dashboard with record counts
 app.get("/", requireLogin, async (req, res) => {
-  const [events, participants, registrations, pending] = await Promise.all([
-    Event.countDocuments(),
-    Participant.countDocuments(),
-    Registration.countDocuments(),
-    Registration.countDocuments({ status: "Pending" })
+  const user = req.user;
+  const mine = isAdmin(user) ? {} : { registeredBy: user._id };
+  const visibleRegs = isAdmin(user) ? {} : { $or: [{ status: "Approved" }, mine] };
+  const waiting = { approval: "Pending", ...(isAdmin(user) ? {} : { createdBy: user._id }) };
+
+  const [events, participants, registrations, pendingEvents, pendingPeople, pendingRegs] = await Promise.all([
+    Event.countDocuments(visibleTo(user)),
+    Participant.countDocuments(visibleTo(user)),
+    Registration.countDocuments(visibleRegs),
+    Event.find(waiting).select("title"),
+    Participant.find(waiting).select("fullName"),
+    Registration.find({ status: "Pending", ...mine }).populate("event", "title").populate("participant", "fullName")
   ]);
-  res.render("dashboard", { title: "Dashboard", counts: { Events: events, Participants: participants, Registrations: registrations, Pending: pending } });
+
+  // links to everything waiting for approval
+  const pending = [
+    ...pendingEvents.map((e) => ({ url: `/events/${e.id}`, text: `Event: ${e.title}` })),
+    ...pendingPeople.map((p) => ({ url: `/participants/${p.id}`, text: `Participant: ${p.fullName}` })),
+    ...pendingRegs.map((r) => ({ url: `/registrations/${r.id}`, text: `Registration: ${r.participant?.fullName} for ${r.event?.title}` }))
+  ];
+  res.render("dashboard", { title: "Dashboard", pending, counts: { Events: events, Participants: participants, Registrations: registrations, Pending: pending.length } });
 });
 
 // page not found

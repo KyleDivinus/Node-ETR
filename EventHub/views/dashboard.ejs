@@ -14,4 +14,11 @@
     </div>
   <% }) %>
 </div>
+<h2 class="h5 mt-4"><%= currentUser.role === "Admin" ? "Waiting for your approval" : "Your items waiting for approval" %></h2>
+<div class="list-group shadow-sm">
+  <% pending.forEach((item) => { %>
+    <a class="list-group-item list-group-item-action" href="<%= item.url %>"><%= item.text %></a>
+  <% }) %>
+  <% if (!pending.length) { %><div class="list-group-item text-muted">Nothing pending.</div><% } %>
+</div>
 <%- include("partials/footer") %>

@@ -2,9 +2,15 @@ const mongoose = require("mongoose");
 const Registration = require("../models/Registration");
 const Event = require("../models/Event");
 const Participant = require("../models/Participant");
+const { isAdmin, isOwner, visibleTo, canSee, denied } = require("../utils/approval");
 
 const STATUSES = ["Pending", "Approved", "Rejected", "Cancelled"];
 const PER_PAGE = 5;
+
+// Staff sees approved registrations and their own
+const visibleRegistrations = (user) => isAdmin(user) ? {} :
+  { $or: [{ status: "Approved" }, { registeredBy: user._id }] };
+const canChange = (user, r) => isAdmin(user) || isOwner(user, r.registeredBy);
 
 const notFound = (res) => res.status(404).render("error", { title: "Not found", message: "Registration not found." });
 const findRegistration = (id) => (mongoose.isValidObjectId(id) ? Registration.findById(id) : null);
@@ -16,11 +22,14 @@ const redirectWith = (req, res, url, type, text) => {
 };
 
 // one form for add and edit; the dropdowns need events and participants
-const showForm = async (res, registration, errors = []) => {
+const showForm = async (req, res, registration, errors = []) => {
   const [events, participants] = await Promise.all([
     // only Open events, plus the one already chosen
-    Event.find({ $or: [{ status: "Open" }, { _id: registration.event || null }] }).sort({ title: 1 }),
-    Participant.find().sort({ fullName: 1 })
+    Event.find({ $and: [
+      { $or: [{ status: "Open" }, { _id: registration.event || null }] },
+      { approval: { $nin: ["Pending", "Rejected"] } } // approved events only
+    ] }).sort({ title: 1 }),
+    Participant.find(visibleTo(req.user)).sort({ fullName: 1 })
   ]);
   res.status(errors.length ? 400 : 200).render("registrations/form", {
     title: registration._id && !registration.isNew ? "Edit Registration" : "New Registration",
@@ -38,23 +47,26 @@ const saveRegistration = async (req, res, registration, successText) => {
   const participant = mongoose.isValidObjectId(participantId) ? await Participant.findById(participantId) : null;
 
   const errors = [];
-  if (!event) errors.push("Choose an event.");
-  if (!participant) errors.push("Choose a participant.");
+  if (!event || ["Pending", "Rejected"].includes(event.approval)) errors.push("Choose an approved event.");
+  if (!participant || !canSee(req.user, participant)) errors.push("Choose a participant.");
   if (errors.length) {
     registration.notes = notes;
-    return showForm(res, registration, errors);
+    return showForm(req, res, registration, errors);
   }
 
   // did the event or participant change?
   const changed = registration.isNew ||
     String(registration.event) !== eventId || String(registration.participant) !== participantId;
 
+  const edited = changed || registration.notes !== notes;
   registration.set({ event: event._id, participant: participant._id, notes });
 
   if (changed) {
     if (event.status !== "Open") errors.push("That event is not open for registration.");
     registration.status = "Pending"; // a changed registration must be approved again
   }
+  // any change by Staff needs approval again
+  if (edited && !isAdmin(req.user)) registration.status = "Pending";
 
   try {
     if (!errors.length) await registration.save();
@@ -64,7 +76,7 @@ const saveRegistration = async (req, res, registration, successText) => {
     else if (err.name === "ValidationError") errors.push(...Object.values(err.errors).map((e) => e.message));
     else throw err;
   }
-  if (errors.length) return showForm(res, registration, errors);
+  if (errors.length) return showForm(req, res, registration, errors);
 
   redirectWith(req, res, `/registrations/${registration.id}`, "success", successText);
 };
@@ -72,7 +84,7 @@ const saveRegistration = async (req, res, registration, successText) => {
 // list with status filter and pages
 const listRegistrations = async (req, res) => {
   const status = STATUSES.includes(req.query.status) ? req.query.status : "";
-  const filter = status ? { status } : {};
+  const filter = { $and: [status ? { status } : {}, visibleRegistrations(req.user)] };
 
   const total = await Registration.countDocuments(filter);
   const pages = Math.max(Math.ceil(total / PER_PAGE), 1);
@@ -89,7 +101,7 @@ const listRegistrations = async (req, res) => {
   res.render("registrations/index", { title: "Registrations", registrations, status, page, pages, STATUSES });
 };
 
-const newRegistration = (req, res) => showForm(res, {});
+const newRegistration = (req, res) => showForm(req, res, {});
 
 const createRegistration = (req, res) =>
   saveRegistration(req, res, new Registration({ registeredBy: req.user._id }), "Registration added.");
@@ -100,23 +112,29 @@ const showRegistration = async (req, res) => {
     .populate("event", "title capacity status")
     .populate("participant", "fullName email")
     .populate("registeredBy", "fullName"));
-  if (!registration) return notFound(res);
+  if (!registration || !(registration.status === "Approved" || canChange(req.user, registration))) {
+    return notFound(res);
+  }
 
   const approved = registration.event
     ? await Registration.countDocuments({ event: registration.event._id, status: "Approved" })
     : 0;
-  res.render("registrations/show", { title: "Registration", registration, approved });
+  res.render("registrations/show", {
+    title: "Registration", registration, approved, editable: canChange(req.user, registration)
+  });
 };
 
 const editRegistration = async (req, res) => {
   const registration = await findRegistration(req.params.id);
   if (!registration) return notFound(res);
-  await showForm(res, registration);
+  if (!canChange(req.user, registration)) return denied(res);
+  await showForm(req, res, registration);
 };
 
 const updateRegistration = async (req, res) => {
   const registration = await findRegistration(req.params.id);
   if (!registration) return notFound(res);
+  if (!canChange(req.user, registration)) return denied(res);
   await saveRegistration(req, res, registration, "Registration updated.");
 };
 
@@ -131,11 +149,18 @@ const changeStatus = async (req, res) => {
     return redirectWith(req, res, url, "danger", "Invalid status.");
   }
 
+  // only Admin can approve or reject; Staff can cancel their own
+  if (!canChange(req.user, registration) || (status !== "Cancelled" && !isAdmin(req.user))) return denied(res);
+
   // capacity limit: only approved registrations take a seat
   if (status === "Approved" && registration.status !== "Approved") {
     const event = await Event.findById(registration.event);
     if (!event || ["Cancelled", "Completed"].includes(event.status)) {
       return redirectWith(req, res, url, "danger", "This event no longer accepts approvals.");
+    }
+    const participant = await Participant.findById(registration.participant);
+    if ([event, participant].some((r) => !r || ["Pending", "Rejected"].includes(r.approval))) {
+      return redirectWith(req, res, url, "danger", "Approve the event and participant first.");
     }
     const approved = await Registration.countDocuments({ event: event._id, status: "Approved" });
     if (approved >= event.capacity) {

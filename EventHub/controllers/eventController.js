@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Event = require("../models/Event");
 const Registration = require("../models/Registration");
+const { isAdmin, visibleTo, canSee, canEdit, denied } = require("../utils/approval");
 
 const STATUSES = ["Draft", "Open", "Closed", "Completed", "Cancelled"];
 const PER_PAGE = 5; // events shown on each page
@@ -40,14 +41,17 @@ const listEvents = async (req, res) => {
   if (q) filter.$or = ["title", "venue"].map((field) => ({ [field]: { $regex: escapeRegex(q), $options: "i" } }));
   if (status) filter.status = status;
 
+  // hide other people's unapproved events from Staff
+  const where = { $and: [filter, visibleTo(req.user)] };
+
   // 1 = ascending, -1 = descending
   const order = { newest: { startDate: -1 }, oldest: { startDate: 1 }, title: { title: 1 } }[sort];
 
   // pagination: count, then skip the earlier pages
-  const total = await Event.countDocuments(filter);
+  const total = await Event.countDocuments(where);
   const pages = Math.max(Math.ceil(total / PER_PAGE), 1);
   const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), pages);
-  const events = await Event.find(filter).sort(order).skip((page - 1) * PER_PAGE).limit(PER_PAGE);
+  const events = await Event.find(where).sort(order).skip((page - 1) * PER_PAGE).limit(PER_PAGE);
 
   res.render("events/index", { title: "Events", events, q, status, sort, page, pages, STATUSES });
 };
@@ -58,13 +62,14 @@ const newEvent = (req, res) => showForm(res, {});
 // CREATE
 const createEvent = async (req, res) => {
   const event = new Event({ ...pickFields(req.body), createdBy: req.user._id });
+  event.approval = isAdmin(req.user) ? "Approved" : "Pending";
   try {
     await event.save(); // validation happens here
   } catch (err) {
     if (err.name !== "ValidationError") throw err;
     return showForm(res, event, getMessages(err));
   }
-  req.session.flash = { type: "success", text: "Event created." }; // one-time message
+  req.session.flash = { type: "success", text: isAdmin(req.user) ? "Event created." : "Event submitted for Admin approval." }; // one-time message
   res.redirect(`/events/${event.id}`);
 };
 
@@ -73,29 +78,44 @@ const showEvent = async (req, res) => {
   const query = findEvent(req.params.id);
   // populate swaps the user ID for the user's name
   const event = query && (await query.populate("createdBy", "fullName"));
-  if (!event) return notFound(res);
-  res.render("events/show", { title: event.title, event });
+  if (!event || !canSee(req.user, event)) return notFound(res);
+  res.render("events/show", { title: event.title, event, editable: canEdit(req.user, event) });
 };
 
 // shows the form filled with the current values
 const editEvent = async (req, res) => {
   const event = await findEvent(req.params.id);
-  if (!event) return notFound(res);
+  if (!event || !canSee(req.user, event)) return notFound(res);
+  if (!canEdit(req.user, event)) return denied(res);
   showForm(res, event);
 };
 
 // UPDATE
 const updateEvent = async (req, res) => {
   const event = await findEvent(req.params.id);
-  if (!event) return notFound(res);
+  if (!event || !canSee(req.user, event)) return notFound(res);
+  if (!canEdit(req.user, event)) return denied(res);
   event.set(pickFields(req.body));
+  if (!isAdmin(req.user)) event.approval = "Pending"; // Staff changes need approval again
   try {
     await event.save();
   } catch (err) {
     if (err.name !== "ValidationError") throw err;
     return showForm(res, event, getMessages(err));
   }
-  req.session.flash = { type: "success", text: "Event updated." };
+  req.session.flash = { type: "success", text: isAdmin(req.user) ? "Event updated." : "Changes submitted for Admin approval." };
+  res.redirect(`/events/${event.id}`);
+};
+
+// Admin approves or rejects
+const setApproval = async (req, res) => {
+  const event = await findEvent(req.params.id);
+  if (!event) return notFound(res);
+  const { approval } = req.body;
+  if (["Approved", "Rejected"].includes(approval)) {
+    await Event.updateOne({ _id: event._id }, { approval });
+    req.session.flash = { type: "success", text: `Event ${approval.toLowerCase()}.` };
+  }
   res.redirect(`/events/${event.id}`);
 };
 
@@ -114,4 +134,4 @@ const deleteEvent = async (req, res) => {
   res.redirect("/events");
 };
 
-module.exports = { listEvents, newEvent, createEvent, showEvent, editEvent, updateEvent, deleteEvent };
+module.exports = { listEvents, newEvent, createEvent, showEvent, editEvent, updateEvent, setApproval, deleteEvent };

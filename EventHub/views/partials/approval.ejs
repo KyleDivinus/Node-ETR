@@ -1,0 +1,15 @@
+<%# status of an event or participant, with Admin buttons %>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <span>Approval:</span>
+  <%- include("badge", { value: record.approval }) %>
+  <% if (currentUser.role === "Admin") { %>
+    <% [["Approved", "Approve", "success"], ["Rejected", "Reject", "warning"]].forEach(([value, label, color]) => { %>
+      <% if (record.approval !== value) { %>
+        <form action="<%= url %>/approval" method="post">
+          <input type="hidden" name="approval" value="<%= value %>">
+          <button class="btn btn-<%= color %> btn-sm"><%= label %></button>
+        </form>
+      <% } %>
+    <% }) %>
+  <% } %>
+</div>

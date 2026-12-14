@@ -10,17 +10,18 @@
 </form>
 <div class="table-responsive bg-white shadow-sm">
   <table class="table table-hover mb-0">
-    <thead><tr><th>Name</th><th>Email</th></tr></thead>
+    <thead><tr><th>Name</th><th>Email</th><th>Approval</th></tr></thead>
     <tbody>
       <%# one row per person %>
       <% participants.forEach((p) => { %>
         <tr>
           <td><a href="/participants/<%= p.id %>"><%= p.fullName %></a></td>
           <td><%= p.email %></td>
+          <td><%- include("../partials/badge", { value: p.approval }) %></td>
         </tr>
       <% }) %>
       <% if (!participants.length) { %>
-        <tr><td colspan="2" class="text-center text-muted">No participants found.</td></tr>
+        <tr><td colspan="3" class="text-center text-muted">No participants found.</td></tr>
       <% } %>
     </tbody>
   </table>

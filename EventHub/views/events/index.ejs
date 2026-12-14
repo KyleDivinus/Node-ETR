@@ -33,7 +33,7 @@
 <div class="table-responsive bg-white shadow-sm">
   <table class="table table-hover align-middle mb-0">
     <thead>
-      <tr><th>Title</th><th>Venue</th><th>Start</th><th>Status</th></tr>
+      <tr><th>Title</th><th>Venue</th><th>Start</th><th>Status</th><th>Approval</th></tr>
     </thead>
     <tbody>
       <%# one row per event %>
@@ -43,10 +43,11 @@
           <td><%= e.venue %></td>
           <td><%= e.startDate.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }) %></td>
           <td><span class="badge text-bg-secondary"><%= e.status %></span></td>
+          <td><%- include("../partials/badge", { value: e.approval }) %></td>
         </tr>
       <% }) %>
       <% if (!events.length) { %>
-        <tr><td colspan="4" class="text-center text-muted">No events found.</td></tr>
+        <tr><td colspan="5" class="text-center text-muted">No events found.</td></tr>
       <% } %>
     </tbody>
   </table>

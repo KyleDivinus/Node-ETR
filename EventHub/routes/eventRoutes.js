@@ -12,6 +12,7 @@ router.post("/", c.createEvent);
 router.get("/:id", c.showEvent);         // :id = the event's ID
 router.get("/:id/edit", c.editEvent);
 router.post("/:id", c.updateEvent);
+router.post("/:id/approval", requireRole("Admin"), c.setApproval); // Admin only
 router.post("/:id/delete", requireRole("Admin"), c.deleteEvent); // Admin only
 
 module.exports = router;
