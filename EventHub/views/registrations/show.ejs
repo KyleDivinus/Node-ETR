@@ -1,0 +1,40 @@
+<%# details of one registration, filled in by populate() %>
+<%- include("../partials/header") %>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h3">Registration <span class="badge text-bg-secondary fs-6"><%= registration.status %></span></h1>
+    <dl class="row">
+      <dt class="col-sm-3">Participant</dt>
+      <dd class="col-sm-9"><%= registration.participant ? registration.participant.fullName + " (" + registration.participant.email + ")" : "Deleted participant" %></dd>
+      <dt class="col-sm-3">Event</dt>
+      <dd class="col-sm-9"><%= registration.event ? registration.event.title : "Deleted event" %></dd>
+      <% if (registration.event) { %>
+        <dt class="col-sm-3">Approved seats</dt>
+        <dd class="col-sm-9"><%= approved %> of <%= registration.event.capacity %></dd>
+      <% } %>
+      <dt class="col-sm-3">Notes</dt><dd class="col-sm-9"><%= registration.notes || "None." %></dd>
+      <dt class="col-sm-3">Registered by</dt>
+      <dd class="col-sm-9"><%= registration.registeredBy ? registration.registeredBy.fullName : "Unknown" %></dd>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-dark" href="/registrations">Back</a>
+      <a class="btn btn-primary" href="/registrations/<%= registration.id %>/edit">Edit</a>
+      <%# one small form for each status button %>
+      <% [["Approved", "Approve", "success"], ["Rejected", "Reject", "warning"], ["Cancelled", "Cancel registration", "secondary"]].forEach(([value, label, color]) => { %>
+        <% if (registration.status !== value) { %>
+          <form action="/registrations/<%= registration.id %>/status" method="post">
+            <input type="hidden" name="status" value="<%= value %>">
+            <button class="btn btn-<%= color %>"><%= label %></button>
+          </form>
+        <% } %>
+      <% }) %>
+      <% if (currentUser.role === "Admin") { %>
+        <form action="/registrations/<%= registration.id %>/delete" method="post" onsubmit="return confirm('Delete this registration?')">
+          <button class="btn btn-danger">Delete</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include("../partials/footer") %>

@@ -16,6 +16,8 @@
         <% if (currentUser) { %>
           <a class="nav-link text-white" href="/events">Events</a>
           <a class="nav-link text-white" href="/participants">Participants</a>
+          <a class="nav-link text-white" href="/registrations">Registrations</a>
+          <% if (currentUser.role === "Admin") { %><a class="nav-link text-white" href="/users">Users</a><% } %>
         <% } %>
       </div>
       <% if (currentUser) { %>

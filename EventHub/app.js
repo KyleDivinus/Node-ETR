@@ -12,6 +12,8 @@ const connectDB = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const participantRoutes = require("./routes/participantRoutes");
+const registrationRoutes = require("./routes/registrationRoutes");
+const userRoutes = require("./routes/userRoutes");
 const requireLogin = require("./middleware/auth");
 const Event = require("./models/Event");
 const Participant = require("./models/Participant");
@@ -55,6 +57,8 @@ app.use((req, res, next) => {
 app.use(authRoutes);
 app.use("/events", eventRoutes);
 app.use("/participants", participantRoutes);
+app.use("/registrations", registrationRoutes);
+app.use("/users", userRoutes);
 
 // dashboard with record counts
 app.get("/", requireLogin, async (req, res) => {

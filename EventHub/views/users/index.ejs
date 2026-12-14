@@ -1,0 +1,32 @@
+<%# list of accounts, Admin only %>
+<%- include("../partials/header") %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Users</h1>
+  <a class="btn btn-primary" href="/users/new">Add user</a>
+</div>
+<div class="table-responsive bg-white shadow-sm">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      <% users.forEach((u) => { %>
+        <tr>
+          <td><%= u.fullName %></td>
+          <td><%= u.username %></td>
+          <td><%= u.role %></td>
+          <td><%= u.isActive ? "Active" : "Inactive" %></td>
+          <td>
+            <div class="d-flex gap-2">
+              <a class="btn btn-outline-dark btn-sm" href="/users/<%= u.id %>/edit">Edit</a>
+              <% if (u.id !== currentUser.id) { %>
+                <form action="/users/<%= u.id %>/delete" method="post" onsubmit="return confirm('Delete this user?')">
+                  <button class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              <% } %>
+            </div>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include("../partials/footer") %>

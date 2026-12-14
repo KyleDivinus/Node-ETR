@@ -1,0 +1,38 @@
+<%# used for both Add and Edit %>
+<%- include("../partials/header") %>
+<% const isEdit = title === "Edit User"; const isSelf = account.id === currentUser.id; %>
+<h1 class="h3 mb-3"><%= title %></h1>
+<% if (errors.length) { %>
+  <div class="alert alert-danger">
+    <% errors.forEach((message) => { %><div><%= message %></div><% }) %>
+  </div>
+<% } %>
+<form class="card card-body shadow-sm" method="post" action="<%= isEdit ? "/users/" + account.id : "/users" %>">
+  <label class="form-label" for="fullName">Full name</label>
+  <input class="form-control mb-3" id="fullName" name="fullName" value="<%= account.fullName %>" maxlength="100" required>
+  <label class="form-label" for="username">Username</label>
+  <input class="form-control mb-3" id="username" name="username" value="<%= account.username %>" minlength="3" maxlength="30" required>
+  <label class="form-label" for="email">Email</label>
+  <input class="form-control mb-3" type="email" id="email" name="email" value="<%= account.email %>" required>
+  <label class="form-label" for="password">Password <%= isEdit ? "(leave blank to keep it)" : "" %></label>
+  <input class="form-control mb-3" type="password" id="password" name="password" minlength="8" autocomplete="new-password" <%= isEdit ? "" : "required" %>>
+
+  <% if (!isSelf) { %>
+    <label class="form-label" for="role">Role</label>
+    <select class="form-select mb-3" id="role" name="role">
+      <% ROLES.forEach((r) => { %>
+        <option <%= r === account.role ? "selected" : "" %>><%= r %></option>
+      <% }) %>
+    </select>
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="isActive" name="isActive" <%= account.isActive ? "checked" : "" %>>
+      <label class="form-check-label" for="isActive">Active account</label>
+    </div>
+  <% } %>
+
+  <div>
+    <button class="btn btn-primary">Save</button>
+    <a class="btn btn-link" href="/users">Cancel</a>
+  </div>
+</form>
+<%- include("../partials/footer") %>

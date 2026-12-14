@@ -1,0 +1,161 @@
+const mongoose = require("mongoose");
+const Registration = require("../models/Registration");
+const Event = require("../models/Event");
+const Participant = require("../models/Participant");
+
+const STATUSES = ["Pending", "Approved", "Rejected", "Cancelled"];
+const PER_PAGE = 5;
+
+const notFound = (res) => res.status(404).render("error", { title: "Not found", message: "Registration not found." });
+const findRegistration = (id) => (mongoose.isValidObjectId(id) ? Registration.findById(id) : null);
+
+// shows a one-time message, then goes to a page
+const redirectWith = (req, res, url, type, text) => {
+  req.session.flash = { type, text };
+  res.redirect(url);
+};
+
+// one form for add and edit; the dropdowns need events and participants
+const showForm = async (res, registration, errors = []) => {
+  const [events, participants] = await Promise.all([
+    // only Open events, plus the one already chosen
+    Event.find({ $or: [{ status: "Open" }, { _id: registration.event || null }] }).sort({ title: 1 }),
+    Participant.find().sort({ fullName: 1 })
+  ]);
+  res.status(errors.length ? 400 : 200).render("registrations/form", {
+    title: registration._id && !registration.isNew ? "Edit Registration" : "New Registration",
+    registration, events, participants, errors
+  });
+};
+
+// checks and saves (used by both create and update)
+const saveRegistration = async (req, res, registration, successText) => {
+  const eventId = String(req.body.event || "");
+  const participantId = String(req.body.participant || "");
+  const notes = String(req.body.notes || "").trim();
+
+  const event = mongoose.isValidObjectId(eventId) ? await Event.findById(eventId) : null;
+  const participant = mongoose.isValidObjectId(participantId) ? await Participant.findById(participantId) : null;
+
+  const errors = [];
+  if (!event) errors.push("Choose an event.");
+  if (!participant) errors.push("Choose a participant.");
+  if (errors.length) {
+    registration.notes = notes;
+    return showForm(res, registration, errors);
+  }
+
+  // did the event or participant change?
+  const changed = registration.isNew ||
+    String(registration.event) !== eventId || String(registration.participant) !== participantId;
+
+  registration.set({ event: event._id, participant: participant._id, notes });
+
+  if (changed) {
+    if (event.status !== "Open") errors.push("That event is not open for registration.");
+    registration.status = "Pending"; // a changed registration must be approved again
+  }
+
+  try {
+    if (!errors.length) await registration.save();
+  } catch (err) {
+    // 11000 = the unique index found the same event + participant
+    if (err.code === 11000) errors.push("This participant is already registered for that event.");
+    else if (err.name === "ValidationError") errors.push(...Object.values(err.errors).map((e) => e.message));
+    else throw err;
+  }
+  if (errors.length) return showForm(res, registration, errors);
+
+  redirectWith(req, res, `/registrations/${registration.id}`, "success", successText);
+};
+
+// list with status filter and pages
+const listRegistrations = async (req, res) => {
+  const status = STATUSES.includes(req.query.status) ? req.query.status : "";
+  const filter = status ? { status } : {};
+
+  const total = await Registration.countDocuments(filter);
+  const pages = Math.max(Math.ceil(total / PER_PAGE), 1);
+  const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), pages);
+
+  // populate swaps the IDs for the real event and participant
+  const registrations = await Registration.find(filter)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * PER_PAGE)
+    .limit(PER_PAGE)
+    .populate("event", "title")
+    .populate("participant", "fullName");
+
+  res.render("registrations/index", { title: "Registrations", registrations, status, page, pages, STATUSES });
+};
+
+const newRegistration = (req, res) => showForm(res, {});
+
+const createRegistration = (req, res) =>
+  saveRegistration(req, res, new Registration({ registeredBy: req.user._id }), "Registration added.");
+
+const showRegistration = async (req, res) => {
+  const query = findRegistration(req.params.id);
+  const registration = query && (await query
+    .populate("event", "title capacity status")
+    .populate("participant", "fullName email")
+    .populate("registeredBy", "fullName"));
+  if (!registration) return notFound(res);
+
+  const approved = registration.event
+    ? await Registration.countDocuments({ event: registration.event._id, status: "Approved" })
+    : 0;
+  res.render("registrations/show", { title: "Registration", registration, approved });
+};
+
+const editRegistration = async (req, res) => {
+  const registration = await findRegistration(req.params.id);
+  if (!registration) return notFound(res);
+  await showForm(res, registration);
+};
+
+const updateRegistration = async (req, res) => {
+  const registration = await findRegistration(req.params.id);
+  if (!registration) return notFound(res);
+  await saveRegistration(req, res, registration, "Registration updated.");
+};
+
+// approve, reject or cancel
+const changeStatus = async (req, res) => {
+  const registration = await findRegistration(req.params.id);
+  if (!registration) return notFound(res);
+  const url = `/registrations/${registration.id}`;
+  const status = req.body.status;
+
+  if (!["Approved", "Rejected", "Cancelled"].includes(status)) {
+    return redirectWith(req, res, url, "danger", "Invalid status.");
+  }
+
+  // capacity limit: only approved registrations take a seat
+  if (status === "Approved" && registration.status !== "Approved") {
+    const event = await Event.findById(registration.event);
+    if (!event || ["Cancelled", "Completed"].includes(event.status)) {
+      return redirectWith(req, res, url, "danger", "This event no longer accepts approvals.");
+    }
+    const approved = await Registration.countDocuments({ event: event._id, status: "Approved" });
+    if (approved >= event.capacity) {
+      return redirectWith(req, res, url, "danger", "This event is already full.");
+    }
+  }
+
+  registration.status = status;
+  await registration.save();
+  redirectWith(req, res, url, "success", `Registration ${status.toLowerCase()}.`);
+};
+
+const deleteRegistration = async (req, res) => {
+  const registration = await findRegistration(req.params.id);
+  if (!registration) return notFound(res);
+  await registration.deleteOne();
+  redirectWith(req, res, "/registrations", "success", "Registration deleted.");
+};
+
+module.exports = {
+  listRegistrations, newRegistration, createRegistration, showRegistration,
+  editRegistration, updateRegistration, changeStatus, deleteRegistration
+};

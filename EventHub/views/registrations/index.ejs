@@ -1,0 +1,53 @@
+<%# list of registrations with status filter and pages %>
+<%- include("../partials/header") %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Registrations</h1>
+  <a class="btn btn-primary" href="/registrations/new">Add registration</a>
+</div>
+
+<form class="row g-2 mb-3" action="/registrations" method="get">
+  <div class="col-8 col-md-3">
+    <select class="form-select" name="status">
+      <option value="">All statuses</option>
+      <% STATUSES.forEach((s) => { %>
+        <option <%= s === status ? "selected" : "" %>><%= s %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div class="col-4 col-md-2">
+    <button class="btn btn-dark w-100">Apply</button>
+  </div>
+</form>
+
+<div class="table-responsive bg-white shadow-sm">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Participant</th><th>Event</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      <% registrations.forEach((r) => { %>
+        <tr>
+          <td><%= r.participant ? r.participant.fullName : "Deleted participant" %></td>
+          <td><%= r.event ? r.event.title : "Deleted event" %></td>
+          <td><span class="badge text-bg-secondary"><%= r.status %></span></td>
+          <td><a href="/registrations/<%= r.id %>">View</a></td>
+        </tr>
+      <% }) %>
+      <% if (!registrations.length) { %>
+        <tr><td colspan="4" class="text-center text-muted">No registrations found.</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+  <span class="text-muted">Page <%= page %> of <%= pages %></span>
+  <div>
+    <% const link = (p) => "/registrations?" + new URLSearchParams({ status, page: p }); %>
+    <% if (page > 1) { %>
+      <a class="btn btn-outline-dark btn-sm" href="<%= link(page - 1) %>">Previous</a>
+    <% } %>
+    <% if (page < pages) { %>
+      <a class="btn btn-outline-dark btn-sm" href="<%= link(page + 1) %>">Next</a>
+    <% } %>
+  </div>
+</div>
+<%- include("../partials/footer") %>
