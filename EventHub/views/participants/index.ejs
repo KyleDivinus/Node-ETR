@@ -1,0 +1,28 @@
+<%# list of participants with search %>
+<%- include("../partials/header") %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Participants</h1>
+  <a class="btn btn-primary" href="/participants/new">Add participant</a>
+</div>
+<form class="input-group mb-3" action="/participants" method="get">
+  <input class="form-control" name="q" value="<%= q %>" placeholder="Search name or email">
+  <button class="btn btn-dark">Search</button>
+</form>
+<div class="table-responsive bg-white shadow-sm">
+  <table class="table table-hover mb-0">
+    <thead><tr><th>Name</th><th>Email</th></tr></thead>
+    <tbody>
+      <%# one row per person %>
+      <% participants.forEach((p) => { %>
+        <tr>
+          <td><a href="/participants/<%= p.id %>"><%= p.fullName %></a></td>
+          <td><%= p.email %></td>
+        </tr>
+      <% }) %>
+      <% if (!participants.length) { %>
+        <tr><td colspan="2" class="text-center text-muted">No participants found.</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+<%- include("../partials/footer") %>

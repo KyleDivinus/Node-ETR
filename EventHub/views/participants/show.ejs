@@ -1,0 +1,29 @@
+<%# details of one participant %>
+<%- include("../partials/header") %>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h3"><%= participant.fullName %></h1>
+    <dl class="row">
+      <dt class="col-sm-3">Email</dt><dd class="col-sm-9"><%= participant.email %></dd>
+      <%# already decrypted by the controller %>
+      <dt class="col-sm-3">Phone</dt><dd class="col-sm-9"><%= phone %></dd>
+    </dl>
+    <h2 class="h5">Registrations</h2>
+    <ul>
+      <% registrations.forEach((r) => { %>
+        <li><%= r.event ? r.event.title : "Deleted event" %> (<%= r.status %>)</li>
+      <% }) %>
+      <% if (!registrations.length) { %><li class="text-muted">None yet.</li><% } %>
+    </ul>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-dark" href="/participants">Back</a>
+      <a class="btn btn-primary" href="/participants/<%= participant.id %>/edit">Edit</a>
+      <% if (currentUser.role === "Admin") { %>
+        <form action="/participants/<%= participant.id %>/delete" method="post" onsubmit="return confirm('Delete this participant?')">
+          <button class="btn btn-danger">Delete</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</div>
+<%- include("../partials/footer") %>

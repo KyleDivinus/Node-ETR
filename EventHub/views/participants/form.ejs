@@ -1,0 +1,21 @@
+<%# used for both Add and Edit %>
+<%- include("../partials/header") %>
+<h1 class="h3 mb-3"><%= title %></h1>
+<% if (errors.length) { %>
+  <div class="alert alert-danger">
+    <% errors.forEach((message) => { %><div><%= message %></div><% }) %>
+  </div>
+<% } %>
+<form class="card card-body shadow-sm" method="post" action="<%= title === "Edit Participant" ? "/participants/" + participant.id : "/participants" %>">
+  <label class="form-label" for="fullName">Full name</label>
+  <input class="form-control mb-3" id="fullName" name="fullName" value="<%= participant.fullName %>" maxlength="120" required>
+  <label class="form-label" for="email">Email</label>
+  <input class="form-control mb-3" type="email" id="email" name="email" value="<%= participant.email %>" required>
+  <label class="form-label" for="phone">Phone</label>
+  <input class="form-control mb-3" id="phone" name="phone" value="<%= phone %>" required>
+  <div>
+    <button class="btn btn-primary">Save</button>
+    <a class="btn btn-link" href="/participants">Cancel</a>
+  </div>
+</form>
+<%- include("../partials/footer") %>

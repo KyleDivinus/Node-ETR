@@ -1,0 +1,55 @@
+<%# used for both Add and Edit %>
+<%- include("../partials/header") %>
+<%
+  const isEdit = title === "Edit Event";
+  // converts a date to the format the date input needs
+  const toInput = (d) => d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+%>
+<h1 class="h3 mb-3"><%= title %></h1>
+
+<%# validation messages from the server %>
+<% if (errors.length) { %>
+  <div class="alert alert-danger">
+    <% errors.forEach((message) => { %><div><%= message %></div><% }) %>
+  </div>
+<% } %>
+
+<form class="card card-body shadow-sm" method="post" action="<%= isEdit ? "/events/" + event.id : "/events" %>">
+  <label class="form-label" for="title">Title</label>
+  <input class="form-control mb-3" id="title" name="title" value="<%= event.title %>" maxlength="120" required>
+
+  <label class="form-label" for="description">Description</label>
+  <textarea class="form-control mb-3" id="description" name="description" maxlength="2000" rows="3"><%= event.description %></textarea>
+
+  <label class="form-label" for="venue">Venue</label>
+  <input class="form-control mb-3" id="venue" name="venue" value="<%= event.venue %>" maxlength="200" required>
+
+  <div class="row">
+    <div class="col-md-6">
+      <label class="form-label" for="startDate">Start</label>
+      <input class="form-control mb-3" type="datetime-local" id="startDate" name="startDate" value="<%= toInput(event.startDate) %>" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="endDate">End</label>
+      <input class="form-control mb-3" type="datetime-local" id="endDate" name="endDate" value="<%= toInput(event.endDate) %>" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="capacity">Capacity</label>
+      <input class="form-control mb-3" type="number" min="1" step="1" id="capacity" name="capacity" value="<%= event.capacity %>" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="status">Status</label>
+      <select class="form-select mb-3" id="status" name="status">
+        <% STATUSES.forEach((s) => { %>
+          <option <%= s === event.status ? "selected" : "" %>><%= s %></option>
+        <% }) %>
+      </select>
+    </div>
+  </div>
+
+  <div>
+    <button class="btn btn-primary">Save</button>
+    <a class="btn btn-link" href="/events">Cancel</a>
+  </div>
+</form>
+<%- include("../partials/footer") %>

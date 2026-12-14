@@ -1,0 +1,68 @@
+<%# list of events with search, filter and sort %>
+<%- include("../partials/header") %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Events</h1>
+  <a class="btn btn-primary" href="/events/new">Add event</a>
+</div>
+
+<!-- GET puts the choices in the URL -->
+<form class="row g-2 mb-3" action="/events" method="get">
+  <div class="col-md-5">
+    <input class="form-control" name="q" value="<%= q %>" placeholder="Search title or venue">
+  </div>
+  <div class="col-md-3">
+    <select class="form-select" name="status">
+      <option value="">All statuses</option>
+      <% STATUSES.forEach((s) => { %>
+        <option <%= s === status ? "selected" : "" %>><%= s %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select class="form-select" name="sort">
+      <option value="newest" <%= sort === "newest" ? "selected" : "" %>>Newest</option>
+      <option value="oldest" <%= sort === "oldest" ? "selected" : "" %>>Oldest</option>
+      <option value="title" <%= sort === "title" ? "selected" : "" %>>Title</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-dark w-100">Apply</button>
+  </div>
+</form>
+
+<div class="table-responsive bg-white shadow-sm">
+  <table class="table table-hover align-middle mb-0">
+    <thead>
+      <tr><th>Title</th><th>Venue</th><th>Start</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      <%# one row per event %>
+      <% events.forEach((e) => { %>
+        <tr>
+          <td><a href="/events/<%= e.id %>"><%= e.title %></a></td>
+          <td><%= e.venue %></td>
+          <td><%= e.startDate.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }) %></td>
+          <td><span class="badge text-bg-secondary"><%= e.status %></span></td>
+        </tr>
+      <% }) %>
+      <% if (!events.length) { %>
+        <tr><td colspan="4" class="text-center text-muted">No events found.</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+  <span class="text-muted">Page <%= page %> of <%= pages %></span>
+  <div>
+    <%# builds the page link and keeps the search choices %>
+    <% const link = (p) => "/events?" + new URLSearchParams({ q, status, sort, page: p }); %>
+    <% if (page > 1) { %>
+      <a class="btn btn-outline-dark btn-sm" href="<%= link(page - 1) %>">Previous</a>
+    <% } %>
+    <% if (page < pages) { %>
+      <a class="btn btn-outline-dark btn-sm" href="<%= link(page + 1) %>">Next</a>
+    <% } %>
+  </div>
+</div>
+<%- include("../partials/footer") %>
