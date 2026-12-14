@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const Event = require("../models/Event");
 const Registration = require("../models/Registration");
-const { isAdmin, visibleTo, canSee, canEdit, denied } = require("../utils/approval");
+const { isAdmin, visibleTo, canSee, canEdit, isLocked, denied } = require("../utils/approval");
 
 const STATUSES = ["Draft", "Open", "Closed", "Completed", "Cancelled"];
 const PER_PAGE = 5; // events shown on each page
@@ -79,14 +79,14 @@ const showEvent = async (req, res) => {
   // populate swaps the user ID for the user's name
   const event = query && (await query.populate("createdBy", "fullName"));
   if (!event || !canSee(req.user, event)) return notFound(res);
-  res.render("events/show", { title: event.title, event, editable: canEdit(req.user, event) });
+  res.render("events/show", { title: event.title, event, editable: canEdit(req.user, event) && !isLocked(req.user, event.approval) });
 };
 
 // shows the form filled with the current values
 const editEvent = async (req, res) => {
   const event = await findEvent(req.params.id);
   if (!event || !canSee(req.user, event)) return notFound(res);
-  if (!canEdit(req.user, event)) return denied(res);
+  if (!canEdit(req.user, event) || isLocked(req.user, event.approval)) return denied(res);
   showForm(res, event);
 };
 
@@ -94,7 +94,7 @@ const editEvent = async (req, res) => {
 const updateEvent = async (req, res) => {
   const event = await findEvent(req.params.id);
   if (!event || !canSee(req.user, event)) return notFound(res);
-  if (!canEdit(req.user, event)) return denied(res);
+  if (!canEdit(req.user, event) || isLocked(req.user, event.approval)) return denied(res);
   event.set(pickFields(req.body));
   if (!isAdmin(req.user)) event.approval = "Pending"; // Staff changes need approval again
   try {

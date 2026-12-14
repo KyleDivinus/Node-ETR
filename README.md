@@ -21,7 +21,7 @@ A web application for managing events, participants and registrations, built wit
 | Action | Admin | Staff |
 |---|---|---|
 | Add events, participants, registrations | Yes, approved right away | Yes, pending approval |
-| Edit | Any record | Own records, which become pending again |
+| Edit | Any record | Own records until approved |
 | Approve or reject | Yes | No |
 | Cancel a registration | Any | Own |
 | Delete | Yes | No |

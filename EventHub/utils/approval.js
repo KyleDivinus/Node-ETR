@@ -15,8 +15,11 @@ const canSee = (user, record) =>
 // Staff can change only what they created
 const canEdit = (user, record) => isAdmin(user) || isOwner(user, record.createdBy);
 
+// once approved, only Admin can edit
+const isLocked = (user, approval) => !isAdmin(user) && approval === "Approved";
+
 const denied = (res) => res.status(403).render("error", {
   title: "Access denied", message: "You do not have permission to do this."
 });
 
-module.exports = { isAdmin, isOwner, visibleTo, canSee, canEdit, denied };
+module.exports = { isAdmin, isOwner, visibleTo, canSee, canEdit, isLocked, denied };

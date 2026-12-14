@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const Registration = require("../models/Registration");
 const Event = require("../models/Event");
 const Participant = require("../models/Participant");
-const { isAdmin, isOwner, visibleTo, canSee, denied } = require("../utils/approval");
+const { isAdmin, isOwner, visibleTo, canSee, isLocked, denied } = require("../utils/approval");
 
 const STATUSES = ["Pending", "Approved", "Rejected", "Cancelled"];
 const PER_PAGE = 5;
@@ -120,21 +120,21 @@ const showRegistration = async (req, res) => {
     ? await Registration.countDocuments({ event: registration.event._id, status: "Approved" })
     : 0;
   res.render("registrations/show", {
-    title: "Registration", registration, approved, editable: canChange(req.user, registration)
+    title: "Registration", registration, approved, editable: canChange(req.user, registration), locked: isLocked(req.user, registration.status)
   });
 };
 
 const editRegistration = async (req, res) => {
   const registration = await findRegistration(req.params.id);
   if (!registration) return notFound(res);
-  if (!canChange(req.user, registration)) return denied(res);
+  if (!canChange(req.user, registration) || isLocked(req.user, registration.status)) return denied(res);
   await showForm(req, res, registration);
 };
 
 const updateRegistration = async (req, res) => {
   const registration = await findRegistration(req.params.id);
   if (!registration) return notFound(res);
-  if (!canChange(req.user, registration)) return denied(res);
+  if (!canChange(req.user, registration) || isLocked(req.user, registration.status)) return denied(res);
   await saveRegistration(req, res, registration, "Registration updated.");
 };
 

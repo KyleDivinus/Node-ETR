@@ -19,7 +19,7 @@
 
     <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-outline-dark" href="/registrations">Back</a>
-      <% if (editable) { %><a class="btn btn-primary" href="/registrations/<%= registration.id %>/edit">Edit</a><% } %>
+      <% if (editable && !locked) { %><a class="btn btn-primary" href="/registrations/<%= registration.id %>/edit">Edit</a><% } %>
       <%# one small form for each status button %>
       <% [["Approved", "Approve", "success"], ["Rejected", "Reject", "warning"], ["Cancelled", "Cancel registration", "secondary"]].forEach(([value, label, color]) => { %>
         <% if (editable && registration.status !== value && (value === "Cancelled" || currentUser.role === "Admin")) { %>
