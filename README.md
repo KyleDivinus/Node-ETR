@@ -73,7 +73,7 @@ Deployed on Render (Node web service, root directory `EventHub`) with MongoDB At
 
 | Role | Username | Password |
 |---|---|---|
-| Admin | admin | ADD_DEMO_PASSWORD |
-| Staff | ADD_STAFF_USERNAME | ADD_DEMO_PASSWORD |
+| Admin | admin | KyleJerichoETR |
+| Staff | jsantos | juan12345 |
 
 All sample data is fictional.
