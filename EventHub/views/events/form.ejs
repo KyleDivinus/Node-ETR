@@ -7,14 +7,14 @@
 %>
 <h1 class="h3 mb-3"><%= title %></h1>
 
-<%# validation messages from the server %>
 <% if (errors.length) { %>
   <div class="alert alert-danger">
     <% errors.forEach((message) => { %><div><%= message %></div><% }) %>
   </div>
 <% } %>
 
-<form class="card card-body shadow-sm" method="post" action="<%= isEdit ? "/events/" + event.id : "/events" %>">
+<!-- enctype is required for file uploads -->
+<form class="card card-body shadow-sm" method="post" enctype="multipart/form-data" action="<%= isEdit ? "/events/" + event.id : "/events" %>">
   <label class="form-label" for="title">Title</label>
   <input class="form-control mb-3" id="title" name="title" value="<%= event.title %>" maxlength="120" required>
 
@@ -46,6 +46,10 @@
       </select>
     </div>
   </div>
+
+  <%# keep the picture input LAST, so the text fields are read first %>
+  <label class="form-label" for="image">Picture (optional, max 2 MB) <%= isEdit ? "- choose one only to replace it" : "" %></label>
+  <input class="form-control mb-3" type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp">
 
   <div>
     <button class="btn btn-primary">Save</button>

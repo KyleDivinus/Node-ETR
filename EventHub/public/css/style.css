@@ -1,0 +1,166 @@
+/* ===== Gatherly theme ===== */
+
+/* colors: change them here */
+:root {
+  --ink: #111827;      /* text */
+  --muted: #6b7280;    /* secondary text */
+  --line: #e5e7eb;     /* thin borders */
+  --accent: #4f46e5;   /* indigo */
+  --bg: #fafafa;       /* page background */
+}
+
+body {
+  font-family: "Inter", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column; /* keeps the footer at the bottom */
+}
+main { flex: 1; }
+h1, h2 { font-weight: 600; letter-spacing: -0.02em; }
+a { color: var(--accent); }
+
+/* ----- top menu ----- */
+.app-nav {
+  position: sticky; top: 0; z-index: 10; /* stays on top when scrolling */
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.app-nav .navbar-brand { font-weight: 700; }
+.brand-dot { color: var(--accent); }
+.app-nav .nav-link { position: relative; color: var(--muted); font-size: 0.93rem; margin-right: 0.75rem; }
+.app-nav .nav-link:hover, .app-nav .nav-link.active { color: var(--ink); }
+/* underline slides in under menu links */
+.app-nav .nav-link::after {
+  content: ""; position: absolute; left: 0; bottom: 2px;
+  width: 100%; height: 2px; background: var(--accent);
+  transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease;
+}
+.app-nav .nav-link:hover::after, .app-nav .nav-link.active::after { transform: scaleX(1); }
+
+/* ----- cards, lists and tables ----- */
+.card, .table-responsive, .list-group {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: none !important;
+}
+.table-responsive { overflow-x: auto; } /* tables scroll on phones */
+.card-body { padding: 1.5rem; }
+.list-group-item { border-color: var(--line); }
+.table { --bs-table-hover-bg: #f5f5ff; }
+.table > :not(caption) > * > * { padding: 0.85rem 1rem; border-color: var(--line); }
+.table tbody tr:last-child > * { border-bottom: 0; }
+.table thead th { color: var(--muted); font-weight: 500; font-size: 0.82rem; }
+.table td a { font-weight: 500; text-decoration: none; }
+
+/* ----- forms ----- */
+.form-label { font-weight: 500; font-size: 0.88rem; }
+.form-control, .form-select { border-color: var(--line); border-radius: 0.5rem; padding: 0.55rem 0.8rem; transition: border-color 0.2s, box-shadow 0.2s; }
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); /* soft glow */
+}
+.form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+
+/* ----- buttons ----- */
+.btn { border-radius: 0.5rem; font-weight: 500; transition: all 0.2s ease; }
+.btn:active { transform: scale(0.97); } /* small press effect */
+.btn-primary, .btn-dark {
+  --bs-btn-bg: var(--ink); --bs-btn-border-color: var(--ink); --bs-btn-color: #fff;
+  --bs-btn-hover-bg: var(--accent); --bs-btn-hover-border-color: var(--accent); --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--accent); --bs-btn-active-border-color: var(--accent); --bs-btn-active-color: #fff;
+}
+
+/* ----- status labels and messages ----- */
+.badge { border-radius: 999px; font-weight: 500; padding: 0.4em 0.75em; }
+.badge.text-bg-success { background: #ecfdf3 !important; color: #027a48 !important; }
+.badge.text-bg-warning { background: #fffaeb !important; color: #b54708 !important; }
+.badge.text-bg-danger { background: #fef3f2 !important; color: #b42318 !important; }
+.badge.text-bg-secondary { background: #f3f4f6 !important; color: #374151 !important; }
+.alert { border-radius: 0.6rem; }
+
+/* ----- dashboard number cards ----- */
+.stat { display: block; text-decoration: none; color: var(--ink); transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.stat:hover { color: var(--ink); transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 8px 24px rgba(17, 24, 39, 0.07) !important; }
+.stat .number { font-size: 2rem; font-weight: 600; line-height: 1.2; }
+
+/* ----- carousel (slide1 to slide3) ----- */
+.hero-carousel { border-radius: 1rem; overflow: hidden; }
+.banner {
+  height: 320px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 2rem 2rem 2.75rem;
+  color: #fff;
+  background-size: cover; background-position: center;
+}
+/* layers: dark fade, your photo, backup color */
+.banner-1 { background-image: linear-gradient(transparent 20%, rgba(0, 0, 0, 0.7)), url("/images/slide1.jpg"), linear-gradient(135deg, #312e81, #6366f1); }
+.banner-2 { background-image: linear-gradient(transparent 20%, rgba(0, 0, 0, 0.7)), url("/images/slide2.jpg"), linear-gradient(135deg, #134e4a, #14b8a6); }
+.banner-3 { background-image: linear-gradient(transparent 20%, rgba(0, 0, 0, 0.7)), url("/images/slide3.jpg"), linear-gradient(135deg, #7c2d12, #f97316); }
+
+/* ----- login: carousel left, form right ----- */
+.login-box { max-width: 920px; margin: 4vh auto 0; overflow: hidden; }
+.login-box .hero-carousel { border-radius: 0; height: 100%; }
+.login-box .carousel-inner, .login-box .carousel-item, .login-box .banner { height: 100%; min-height: 440px; }
+
+/* ----- picture cards (slide4 and slide5) ----- */
+.tile {
+  position: relative; display: flex; align-items: flex-end;
+  height: 200px; border-radius: 0.75rem; overflow: hidden;
+  color: #fff; text-decoration: none;
+}
+.tile:hover { color: #fff; }
+.tile-photo { position: absolute; inset: 0; background-size: cover; background-position: center; transition: transform 0.4s ease; }
+.tile:hover .tile-photo { transform: scale(1.07); } /* zoom on hover */
+.tile-text { position: relative; padding: 1.25rem; }
+.tile-4 { background-image: linear-gradient(transparent 20%, rgba(0, 0, 0, 0.75)), url("/images/slide4.jpg"), linear-gradient(135deg, #831843, #ec4899); }
+.tile-5 { background-image: linear-gradient(transparent 20%, rgba(0, 0, 0, 0.75)), url("/images/slide5.jpg"), linear-gradient(135deg, #1e3a8a, #3b82f6); }
+
+/* ----- banner and search bar on list pages ----- */
+.page-banner {
+  height: 170px; border-radius: 0.75rem; margin-bottom: 1.5rem;
+  display: flex; align-items: flex-end; padding: 1.25rem 1.5rem;
+  color: #fff; font-size: 1.25rem; font-weight: 600;
+  background-size: cover; background-position: center;
+}
+main > form[method="get"] {
+  background: #fff; border: 1px solid var(--line); border-radius: 0.75rem;
+  padding: 0.75rem; margin-inline: 0;
+}
+main > form.row[method="get"] { padding: 0.25rem 0.25rem 0.75rem; }
+
+.app-footer { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 2.5rem 1rem 1.25rem; }
+
+/* ----- page fades up when it loads ----- */
+main { animation: fade-up 0.4s ease both; }
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+/* turns motion off for people who prefer less animation */
+@media (prefers-reduced-motion: reduce) {
+  *, *::after { animation: none !important; transition: none !important; }
+}
+/* ----- dark navbar ----- */
+.app-nav { background: rgba(17, 24, 39, 0.95); border-bottom-color: #1f2937; }
+.app-nav .navbar-brand, .app-nav .navbar-brand:hover { color: #fff; }
+.brand-dot { color: #818cf8; } /* lighter indigo so it shows on dark */
+
+/* menu links */
+.app-nav .nav-link { color: #9ca3af; }
+.app-nav .nav-link:hover, .app-nav .nav-link.active { color: #fff; }
+.app-nav .nav-link::after { background: #818cf8; } /* underline */
+
+/* your name and the Logout button */
+.app-nav .text-muted { color: #d1d5db !important; }
+.app-nav .btn-outline-secondary {
+  --bs-btn-color: #fff; --bs-btn-border-color: #4b5563;
+  --bs-btn-hover-bg: #374151; --bs-btn-hover-border-color: #4b5563;
+}
+
+/* phone menu button: turns the dark icon white */
+.app-nav .navbar-toggler { border-color: #4b5563; }
+.app-nav .navbar-toggler-icon { filter: invert(1); }

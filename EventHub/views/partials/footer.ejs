@@ -1,4 +1,13 @@
 <%# closes the tags opened in header.ejs %>
   </main>
+  <footer class="app-footer">Gatherly &middot; Bringing people together</footer>
+  <!-- needed for the carousel and phone menu -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // highlights the menu link of the page you're on
+    document.querySelectorAll(".app-nav .nav-link").forEach((link) => {
+      if (location.pathname.startsWith(link.getAttribute("href"))) link.classList.add("active");
+    });
+  </script>
 </body>
 </html>

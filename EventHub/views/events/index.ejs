@@ -38,8 +38,15 @@
     <tbody>
       <%# one row per event %>
       <% events.forEach((e) => { %>
+        <%# picture of this event; if it has none, the gray box stays blank %>
+        <% const look = `width: 64px; height: 48px; background: #e5e7eb url('/events/${e.id}/image') center / cover;`; %>
         <tr>
-          <td><a href="/events/<%= e.id %>"><%= e.title %></a></td>
+          <td>
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded flex-shrink-0" <%- `style="${look}"` %>></div>
+              <a href="/events/<%= e.id %>"><%= e.title %></a>
+            </div>
+          </td>
           <td><%= e.venue %></td>
           <td><%= e.startDate.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }) %></td>
           <td><span class="badge text-bg-secondary"><%= e.status %></span></td>

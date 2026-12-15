@@ -3,6 +3,10 @@
 <% const format = (d) => d.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }); %>
 <div class="card shadow-sm">
   <div class="card-body">
+    <%# ?v= makes the browser load the new picture after you replace it %>
+    <% if (image) { %>
+      <img class="w-100 rounded mb-3 object-fit-cover" style="max-height: 360px" src="/events/<%= event.id %>/image?v=<%= image.updatedAt.getTime() %>" alt="Picture of <%= event.title %>">
+    <% } %>
     <h1 class="h3"><%= event.title %> <span class="badge text-bg-secondary fs-6"><%= event.status %></span></h1>
     <%- include("../partials/approval", { record: event, url: "/events/" + event.id }) %>
     <p><%= event.description || "No description." %></p>
@@ -11,13 +15,11 @@
       <dt class="col-sm-3">Start</dt><dd class="col-sm-9"><%= format(event.startDate) %></dd>
       <dt class="col-sm-3">End</dt><dd class="col-sm-9"><%= format(event.endDate) %></dd>
       <dt class="col-sm-3">Capacity</dt><dd class="col-sm-9"><%= event.capacity %></dd>
-      <%# comes from populate() %>
       <dt class="col-sm-3">Created by</dt><dd class="col-sm-9"><%= event.createdBy ? event.createdBy.fullName : "Unknown" %></dd>
     </dl>
     <div class="d-flex gap-2">
       <a class="btn btn-outline-dark" href="/events">Back</a>
       <% if (editable) { %><a class="btn btn-primary" href="/events/<%= event.id %>/edit">Edit</a><% } %>
-      <%# only Admin sees Delete; confirm() asks first %>
       <% if (currentUser.role === "Admin") { %>
         <form action="/events/<%= event.id %>/delete" method="post" onsubmit="return confirm('Delete this event?')">
           <button class="btn btn-danger">Delete</button>

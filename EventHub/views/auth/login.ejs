@@ -1,21 +1,27 @@
-<%# include = paste another EJS file here %>
 <%- include("../partials/header") %>
-<div class="card mx-auto shadow-sm" style="max-width: 400px">
-  <div class="card-body">
-    <h1 class="h4 mb-3">Login</h1>
-    <%# show the red box only if there is an error %>
-    <% if (error) { %>
-      <div class="alert alert-danger"><%= error %></div>
-    <% } %>
-    <!-- sends the inputs to POST /login -->
-    <form action="/login" method="post">
-      <label class="form-label" for="username">Username</label>
-      <!-- "name" is what becomes req.body.username -->
-      <input class="form-control mb-3" id="username" name="username" required>
-      <label class="form-label" for="password">Password</label>
-      <input class="form-control mb-3" id="password" type="password" name="password" required>
-      <button class="btn btn-primary w-100">Sign in</button>
-    </form>
+<div class="card login-box">
+  <div class="row g-0">
+    <%# carousel is hidden on phones %>
+    <div class="col-md-7 d-none d-md-block">
+      <%- include("../partials/carousel") %>
+    </div>
+    <div class="col-md-5 d-flex align-items-center">
+      <div class="card-body p-4 p-lg-5">
+        <h1 class="h4 mb-1">Sign in to Gatherly</h1>
+        <p class="text-muted small mb-4">Bringing people together</p>
+        <%# red box only if login failed %>
+        <% if (error) { %>
+          <div class="alert alert-danger"><%= error %></div>
+        <% } %>
+        <form action="/login" method="post">
+          <label class="form-label" for="username">Username</label>
+          <input class="form-control mb-3" id="username" name="username" autocomplete="username" required autofocus>
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control mb-4" id="password" type="password" name="password" autocomplete="current-password" required>
+          <button class="btn btn-primary w-100">Sign in</button>
+        </form>
+      </div>
+    </div>
   </div>
 </div>
 <%- include("../partials/footer") %>

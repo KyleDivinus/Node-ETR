@@ -1,24 +1,57 @@
 <%- include("partials/header") %>
-<h1 class="h3 mb-4">Dashboard</h1>
+<%# carousel at the top %>
+<div class="mb-4"><%- include("partials/carousel") %></div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Dashboard</h1>
+    <p class="text-muted mb-0">Welcome back, <%= currentUser.fullName %>.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="/participants/new">New participant</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/registrations/new">New registration</a>
+    <a class="btn btn-primary btn-sm" href="/events/new">New event</a>
+  </div>
+</div>
+
 <div class="row g-3">
-  <%# loop: make one card for each count %>
+  <%# one clickable card for each count %>
   <% Object.entries(counts).forEach(([label, total]) => { %>
-    <!-- 2 cards per row on phones, 4 on bigger screens -->
+    <% const url = { Events: "/events", Participants: "/participants", Registrations: "/registrations" }[label] || "#pending"; %>
     <div class="col-6 col-md-3">
-      <div class="card shadow-sm text-center">
+      <a class="card stat" href="<%= url %>">
         <div class="card-body">
-          <div class="display-6"><%= total %></div>
-          <div class="text-muted"><%= label %></div>
+          <div class="text-muted small"><%= label %></div>
+          <div class="number"><%= total %></div>
         </div>
-      </div>
+      </a>
     </div>
   <% }) %>
 </div>
-<h2 class="h5 mt-4"><%= currentUser.role === "Admin" ? "Waiting for your approval" : "Your items waiting for approval" %></h2>
-<div class="list-group shadow-sm">
-  <% pending.forEach((item) => { %>
-    <a class="list-group-item list-group-item-action" href="<%= item.url %>"><%= item.text %></a>
+
+<!-- two picture cards -->
+<div class="row g-3 mt-2">
+  <% [
+    ["/events", "tile-4", "Explore events", "See schedules, venues and capacity."],
+    ["/participants", "tile-5", "Meet your participants", "View and manage who's joining."]
+  ].forEach(([url, photo, heading, text]) => { %>
+    <div class="col-md-6">
+      <a class="tile" href="<%= url %>">
+        <div class="tile-photo <%= photo %>"></div>
+        <div class="tile-text">
+          <div class="h5 mb-1"><%= heading %></div>
+          <div class="small"><%= text %></div>
+        </div>
+      </a>
+    </div>
   <% }) %>
-  <% if (!pending.length) { %><div class="list-group-item text-muted">Nothing pending.</div><% } %>
+</div>
+
+<h2 class="h6 mt-5 mb-3" id="pending"><%= currentUser.role === "Admin" ? "Waiting for your approval" : "Your items waiting for approval" %></h2>
+<div class="list-group">
+  <% pending.forEach((item) => { %>
+    <a class="list-group-item list-group-item-action py-3" href="<%= item.url %>"><%= item.text %></a>
+  <% }) %>
+  <% if (!pending.length) { %><div class="list-group-item text-muted py-3">All caught up. Nothing pending.</div><% } %>
 </div>
 <%- include("partials/footer") %>
